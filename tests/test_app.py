@@ -213,10 +213,20 @@ class ExpenseTrackerApiTests(unittest.TestCase):
             headers=self.csrf_headers(),
         )
         self.assertEqual(income.status_code, 201)
-        summary = self.client.get("/api/dashboard").json["summaries"]["month"]
+        dashboard_response = self.client.get("/api/dashboard").json
+        dashboard = dashboard_response["summaries"]
+        summary = dashboard["month"]
         self.assertEqual(summary["income"], 500)
         self.assertEqual(summary["expenses"], 42.5)
         self.assertEqual(summary["savings"], 457.5)
+        all_time = dashboard["all_time"]
+        self.assertEqual(all_time["income"], 500)
+        self.assertEqual(all_time["expenses"], 42.5)
+        self.assertEqual(all_time["savings"], 457.5)
+        self.assertEqual(dashboard["today"], summary)
+        self.assertEqual(dashboard["week"], summary)
+        self.assertEqual(dashboard_response["daily"][-1]["expenses"], 42.5)
+        self.assertEqual(dashboard_response["daily"][-1]["income"], 500)
 
         edited = self.client.put(
             f"/api/transactions/{transaction_id}",
@@ -285,6 +295,32 @@ class ExpenseTrackerApiTests(unittest.TestCase):
         self.assertEqual(prepared["mime_type"], "image/jpeg")
         self.assertTrue(prepared["data"].startswith(b"\xff\xd8"))
         self.assertNotIn(b"%PDF-", prepared["data"])
+
+    def test_webp_receipts_are_accepted_and_safely_normalized(self):
+        from PIL import Image
+
+        self.assertEqual(self.register().status_code, 201)
+        webp_bytes = BytesIO()
+        Image.new("RGB", (240, 100), "white").save(webp_bytes, format="WEBP")
+        webp_bytes.seek(0)
+        with patch("app.recognize_text", return_value="CITY CAFE\nGrand Total 12.50"):
+            response = self.client.post(
+                "/api/receipts/scan",
+                data={"receipt": (webp_bytes, "cafe.webp")},
+                headers=self.csrf_headers(),
+            )
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertEqual(response.json["receipt"]["amount"], 12.5)
+
+        mismatched = BytesIO()
+        Image.new("RGB", (240, 100), "white").save(mismatched, format="PNG")
+        mismatched.seek(0)
+        rejected = self.client.post(
+            "/api/receipts/scan",
+            data={"receipt": (mismatched, "receipt.webp")},
+            headers=self.csrf_headers(),
+        )
+        self.assertEqual(rejected.status_code, 400)
 
     @unittest.skipUnless(TESSERACT_EXECUTABLE, "Tesseract OCR executable is not installed")
     def test_real_tesseract_extracts_receipt_total_and_merchant(self):

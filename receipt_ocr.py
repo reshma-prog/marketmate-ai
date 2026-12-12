@@ -9,7 +9,7 @@ import warnings
 
 MAX_RECEIPT_BYTES = 8 * 1024 * 1024
 MAX_IMAGE_PIXELS = 24_000_000
-ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".pdf"}
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".pdf"}
 
 _MONEY_RE = re.compile(
     r"(?<![A-Za-z0-9])(?:INR\s*|Rs\.?\s*|₹\s*)?"
@@ -44,7 +44,7 @@ def prepare_receipt(file_storage):
     filename = Path(file_storage.filename or "").name
     extension = Path(filename).suffix.lower()
     if extension not in ALLOWED_EXTENSIONS:
-        raise ValueError("Choose a JPG, JPEG, PNG, or PDF receipt.")
+        raise ValueError("Choose a JPG, JPEG, PNG, WEBP, or PDF receipt.")
 
     raw = file_storage.stream.read(MAX_RECEIPT_BYTES + 1)
     if not raw:
@@ -81,7 +81,12 @@ def prepare_receipt(file_storage):
             if document is not None:
                 document.close()
     else:
-        expected_format = "JPEG" if extension in (".jpg", ".jpeg") else "PNG"
+        expected_format = {
+            ".jpg": "JPEG",
+            ".jpeg": "JPEG",
+            ".png": "PNG",
+            ".webp": "WEBP",
+        }[extension]
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("error", Image.DecompressionBombWarning)
@@ -97,7 +102,7 @@ def prepare_receipt(file_storage):
         except ValueError:
             raise
         except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning) as error:
-            raise ValueError("The image could not be opened. Choose a valid JPG or PNG.") from error
+            raise ValueError("The image could not be opened. Choose a valid JPG, PNG, or WEBP.") from error
 
     if image.width * image.height > MAX_IMAGE_PIXELS:
         raise ValueError("The image is too large to process safely.")

@@ -8,7 +8,7 @@ The application runs locally and does not send financial records to an external 
 
 - **Accounts:** register, sign in, sign out, hashed passwords, signed sessions, and CSRF protection for state-changing requests.
 - **Transactions:** create, edit, filter, and delete income and expenses; all records are private to the signed-in user.
-- **Scan & Add Expense:** capture with a mobile camera, upload a JPG/JPEG/PNG or PDF receipt, preview or retake it, and review OCR-extracted merchant, amount, date, items, tax, discount, category, and payment method before confirming.
+- **Scan & Add Expense:** capture with a mobile camera, upload a JPG/JPEG/PNG/WEBP image or PDF receipt, preview or retake it, and review OCR-extracted merchant, amount, date, items, tax, discount, category, and payment method before confirming.
 - **Receipt history:** saved receipts are re-encoded as private images, served only to their owner, and shown as thumbnails in expense history. Local development uses the private instance directory; hosted deployments can use a private S3-compatible bucket. Editing without a new photo keeps the existing receipt; deleting a transaction removes its receipt.
 - **Receipt OCR:** Tesseract runs locally on the server. A final total is preferred over item prices; subtotal/tax/discount are calculated only if no final total is printed. Product/travel photos with no readable price keep the amount blank for manual entry.
 - **AI category suggestions:** a TF-IDF and Multinomial Naive Bayes text classifier suggests one of Food, Travel, Shopping, Bills, Education, Healthcare, or Others. Suggestions can be reviewed and changed.
@@ -75,6 +75,8 @@ python app.py
 ```
 
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000), create an account, and add a transaction. The database and tables are initialized automatically.
+
+For a quick phone check on the same trusted Wi-Fi network, run `python -m flask --app app run --host 0.0.0.0 --port 5000`, find this computer's IPv4 address with `ipconfig`, then open `http://<computer-ip>:5000` on the phone. Allow Python through Windows Firewall only on a private network if prompted. This local HTTP setup is for testing only; mobile camera access and PWA installation require HTTPS. Use the hosted HTTPS setup below for those features.
 
 ## Install on a phone
 
@@ -208,7 +210,7 @@ All transaction, budget, goal, dashboard, and insight routes require a signed-in
 | `POST` | `/api/auth/logout` | Sign out |
 | `GET`, `POST` | `/api/transactions` | List or add transactions |
 | `PUT`, `DELETE` | `/api/transactions/<id>` | Edit or delete an owned transaction |
-| `POST` | `/api/receipts/scan` | OCR a JPG/JPEG/PNG/PDF receipt and return editable suggestions |
+| `POST` | `/api/receipts/scan` | OCR a JPG/JPEG/PNG/WEBP/PDF receipt and return editable suggestions |
 | `GET` | `/api/transactions/receipt/<filename>` | View an owned transaction's private receipt |
 | `POST` | `/api/ai/categorize` | Suggest a category from a description |
 | `GET` | `/api/dashboard` | Return summaries, chart series, and recent transactions |

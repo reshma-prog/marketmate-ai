@@ -443,16 +443,9 @@ def _month_start(day):
     return day.replace(day=1)
 
 
-def _summary_for_range(connection, user_id, start, end):
-    row = connection.execute(
-        "SELECT "
-        "COALESCE(SUM(CASE WHEN type='income' THEN amount ELSE 0 END), 0) income, "
-        "COALESCE(SUM(CASE WHEN type='expense' THEN amount ELSE 0 END), 0) expenses "
-        "FROM transactions WHERE user_id = ? AND date >= ? AND date <= ?",
-        (user_id, start.isoformat(), end.isoformat()),
-    ).fetchone()
-    income = round(row["income"], 2)
-    expenses = round(row["expenses"], 2)
+def _summary(income, expenses):
+    income = round(income, 2)
+    expenses = round(expenses, 2)
     return {"income": income, "expenses": expenses, "savings": round(income - expenses, 2)}
 
 
@@ -779,20 +772,57 @@ def dashboard():
     week_start = today - timedelta(days=today.weekday())
     month_start = _month_start(today)
     with _connect_db() as connection:
+        summary_row = connection.execute(
+            "SELECT "
+            "COALESCE(SUM(CASE WHEN type='income' THEN amount ELSE 0 END), 0) all_income, "
+            "COALESCE(SUM(CASE WHEN type='expense' THEN amount ELSE 0 END), 0) all_expenses, "
+            "COALESCE(SUM(CASE WHEN date = ? AND type='income' THEN amount ELSE 0 END), 0) today_income, "
+            "COALESCE(SUM(CASE WHEN date = ? AND type='expense' THEN amount ELSE 0 END), 0) today_expenses, "
+            "COALESCE(SUM(CASE WHEN date >= ? AND type='income' THEN amount ELSE 0 END), 0) week_income, "
+            "COALESCE(SUM(CASE WHEN date >= ? AND type='expense' THEN amount ELSE 0 END), 0) week_expenses, "
+            "COALESCE(SUM(CASE WHEN date >= ? AND type='income' THEN amount ELSE 0 END), 0) month_income, "
+            "COALESCE(SUM(CASE WHEN date >= ? AND type='expense' THEN amount ELSE 0 END), 0) month_expenses "
+            "FROM transactions WHERE user_id = ? AND date <= ?",
+            (
+                today.isoformat(),
+                today.isoformat(),
+                week_start.isoformat(),
+                week_start.isoformat(),
+                month_start.isoformat(),
+                month_start.isoformat(),
+                user_id,
+                today.isoformat(),
+            ),
+        ).fetchone()
         summaries = {
-            "today": _summary_for_range(connection, user_id, today, today),
-            "week": _summary_for_range(connection, user_id, week_start, today),
-            "month": _summary_for_range(connection, user_id, month_start, today),
+            "today": _summary(summary_row["today_income"], summary_row["today_expenses"]),
+            "week": _summary(summary_row["week_income"], summary_row["week_expenses"]),
+            "month": _summary(summary_row["month_income"], summary_row["month_expenses"]),
+            "all_time": _summary(summary_row["all_income"], summary_row["all_expenses"]),
         }
         recent = connection.execute(
             "SELECT id, type, amount, date, description, category FROM transactions "
             "WHERE user_id=? ORDER BY date DESC, id DESC LIMIT 8",
             (user_id,),
         ).fetchall()
+        daily_start = today - timedelta(days=6)
+        daily_rows = connection.execute(
+            "SELECT date, "
+            "COALESCE(SUM(CASE WHEN type='income' THEN amount ELSE 0 END), 0) income, "
+            "COALESCE(SUM(CASE WHEN type='expense' THEN amount ELSE 0 END), 0) expenses "
+            "FROM transactions WHERE user_id=? AND date >= ? AND date <= ? "
+            "GROUP BY date",
+            (user_id, daily_start.isoformat(), today.isoformat()),
+        ).fetchall()
+        daily_by_date = {row["date"]: row for row in daily_rows}
         days = []
         for offset in range(6, -1, -1):
             day = today - timedelta(days=offset)
-            summary = _summary_for_range(connection, user_id, day, day)
+            row = daily_by_date.get(day.isoformat())
+            summary = _summary(
+                row["income"] if row else 0,
+                row["expenses"] if row else 0,
+            )
             days.append({"date": day.isoformat(), **summary})
         month_rows = connection.execute(
             "SELECT substr(date, 1, 7) month, "

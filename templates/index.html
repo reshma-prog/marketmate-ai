@@ -89,6 +89,7 @@
                         <article class="stat-card"><div class="stat-label"><span class="stat-icon income-icon">↙</span><span>THIS MONTH</span></div><p>Income</p><strong id="monthIncome">₹0.00</strong><small>Money received</small></article>
                         <article class="stat-card"><div class="stat-label"><span class="stat-icon expense-icon">↗</span><span>THIS MONTH</span></div><p>Expenses</p><strong id="monthExpenses">₹0.00</strong><small>Money spent</small></article>
                         <article class="stat-card"><div class="stat-label"><span class="stat-icon savings-icon">◎</span><span>THIS MONTH</span></div><p>Net savings</p><strong id="monthSavings">₹0.00</strong><small>Income minus expenses</small></article>
+                        <article class="stat-card"><div class="stat-label"><span class="stat-icon balance-icon">◉</span><span>ALL TIME</span></div><p>Current balance</p><strong id="recordedBalance">₹0.00</strong><small>Recorded income minus expenses</small></article>
                         <article class="stat-card"><div class="stat-label"><span class="stat-icon week-icon">◷</span><span>THIS WEEK</span></div><p>Weekly spending</p><strong id="weekExpenses">₹0.00</strong><small>Monday through today</small></article>
                     </div>
                     <div class="dashboard-grid">
@@ -122,10 +123,10 @@
                         <div class="panel-heading"><div><span class="eyebrow">RECEIPT PHOTO OR PDF</span><h2 id="receiptScannerTitle">Scan &amp; Add Expense</h2><p>OCR reads receipt text locally on this server. Check every field before saving.</p></div><span class="panel-symbol">▧</span></div>
                         <div class="receipt-actions">
                             <label class="button button-primary receipt-picker" for="receiptCameraInput">▣ Open camera</label>
-                            <input class="sr-only" id="receiptCameraInput" type="file" accept="image/*" capture="environment">
-                            <label class="button button-secondary receipt-picker" for="receiptGalleryInput">↑ Upload from gallery</label>
-                            <input class="sr-only" id="receiptGalleryInput" type="file" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf">
-                            <span class="receipt-format">JPG · PNG · PDF · up to 8 MB</span>
+                            <input class="sr-only" id="receiptCameraInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" capture="environment">
+                            <label class="button button-secondary receipt-picker" for="receiptGalleryInput">↑ Upload photo or PDF</label>
+                            <input class="sr-only" id="receiptGalleryInput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf">
+                            <span class="receipt-format">JPG · JPEG · PNG · WEBP · PDF · up to 8 MB</span>
                         </div>
                         <div class="receipt-preview" id="receiptPreview" hidden>
                             <div class="receipt-preview-media">

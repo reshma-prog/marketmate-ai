@@ -138,6 +138,9 @@ async function loadDashboard() {
     const savings = document.getElementById("monthSavings");
     savings.textContent = money(month.savings);
     savings.classList.toggle("negative", month.savings < 0);
+    const balance = document.getElementById("recordedBalance");
+    balance.textContent = money(data.summaries.all_time.savings);
+    balance.classList.toggle("negative", data.summaries.all_time.savings < 0);
     document.getElementById("weekExpenses").textContent = money(data.summaries.week.expenses);
     document.getElementById("todayIncome").textContent = money(data.summaries.today.income);
     document.getElementById("todayExpenses").textContent = money(data.summaries.today.expenses);
@@ -192,11 +195,11 @@ async function loadTransactions() {
     const visible = transactions.filter(item => filter === "all" || item.type === filter);
     document.getElementById("transactionRows").innerHTML = visible.map(item => `
         <tr>
-            <td><span class="table-description">${item.receipt_url ? `<a class="receipt-thumb-link" href="${escapeHTML(item.receipt_url)}" target="_blank" rel="noopener" aria-label="View receipt for ${escapeHTML(item.description)}"><img class="receipt-thumb" src="${escapeHTML(item.receipt_url)}" alt=""></a>` : `<i class="${item.type}">${item.type === "income" ? "↙" : "↗"}</i>`}<span class="table-description-copy"><strong>${escapeHTML(item.description)}</strong><small>${[item.merchant, item.payment_method].filter(Boolean).map(escapeHTML).join(" · ") || escapeHTML(item.type)}</small></span></span></td>
-            <td><span class="category-chip">${escapeHTML(item.category)}</span></td>
-            <td>${escapeHTML(item.date)}</td>
-            <td class="table-amount ${item.type}">${item.type === "income" ? "+" : "−"}${money(item.amount)}</td>
-            <td class="table-actions"><button type="button" class="icon-action" data-edit-transaction="${item.id}" aria-label="Edit ${escapeHTML(item.description)}">✎</button><button type="button" class="icon-action danger" data-delete-transaction="${item.id}" aria-label="Delete ${escapeHTML(item.description)}">×</button></td>
+            <td data-label="Transaction"><span class="table-description">${item.receipt_url ? `<a class="receipt-thumb-link" href="${escapeHTML(item.receipt_url)}" target="_blank" rel="noopener" aria-label="View receipt for ${escapeHTML(item.description)}"><img class="receipt-thumb" src="${escapeHTML(item.receipt_url)}" alt=""></a>` : `<i class="${item.type}">${item.type === "income" ? "↙" : "↗"}</i>`}<span class="table-description-copy"><strong>${escapeHTML(item.description)}</strong><small>${[item.merchant, item.payment_method].filter(Boolean).map(escapeHTML).join(" · ") || escapeHTML(item.type)}</small></span></span></td>
+            <td data-label="Category"><span class="category-chip">${escapeHTML(item.category)}</span></td>
+            <td data-label="Date">${escapeHTML(item.date)}</td>
+            <td class="table-amount ${item.type}" data-label="Amount">${item.type === "income" ? "+" : "−"}${money(item.amount)}</td>
+            <td class="table-actions" data-label="Actions"><button type="button" class="icon-action" data-edit-transaction="${item.id}" aria-label="Edit ${escapeHTML(item.description)}">✎</button><button type="button" class="icon-action danger" data-delete-transaction="${item.id}" aria-label="Delete ${escapeHTML(item.description)}">×</button></td>
         </tr>`).join("");
     document.getElementById("transactionEmpty").hidden = visible.length > 0;
     document.getElementById("transactionRows").closest("table").hidden = visible.length === 0;
@@ -477,9 +480,9 @@ function handleReceiptSelection(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     const extension = file.name.split(".").pop().toLowerCase();
-    if (!["jpg", "jpeg", "png", "pdf"].includes(extension)) {
+    if (!["jpg", "jpeg", "png", "webp", "pdf"].includes(extension)) {
         event.target.value = "";
-        document.getElementById("receiptError").textContent = "Choose a JPG, JPEG, PNG, or PDF receipt.";
+        document.getElementById("receiptError").textContent = "Choose a JPG, JPEG, PNG, WEBP, or PDF receipt.";
         return;
     }
     if (file.size > 8 * 1024 * 1024) {
