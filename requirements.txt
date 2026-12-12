@@ -1,2 +1,9 @@
 Flask>=3.0,<4.0
-firebase-admin>=6.0,<8.0
+gunicorn>=22.0,<24.0
+Pillow>=10.0,<13.0
+pypdfium2>=4.30,<6.0
+pytesseract>=0.3.13,<0.4
+python-dotenv>=1.0,<2.0
+psycopg[binary]>=3.2,<4.0
+boto3>=1.35,<2.0
+scikit-learn>=1.5,<2.0
